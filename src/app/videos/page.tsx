@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { VIDEO_NOTICE, approvedVideos } from "@/content";
+import { VIDEO_NOTICE, approvedVideos, UPSCALED_PHOTOS } from "@/content";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { Container, SectionTitle } from "@/components/ui";
 import { routeInfo } from "@/lib/routes";
@@ -15,7 +15,7 @@ export default function VideosPage() {
   return (
     <>
       <section className="relative isolate overflow-hidden">
-        <Image src="/images/operating-room.jpg" alt="" fill sizes="100vw" quality={55} className="-z-10 object-cover object-[50%_25%] opacity-30" />
+        <Image src={UPSCALED_PHOTOS.operatingRoom} alt="" fill sizes="100vw" quality={55} className="-z-10 object-cover object-[50%_25%] opacity-30" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-bg via-bg/80 to-bg/40" />
         <Container className="flex flex-col gap-3 py-14">
           <p className="m-0 text-sm font-semibold uppercase tracking-widest text-muted">Watch</p>

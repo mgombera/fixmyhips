@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { UPSCALED_PHOTOS } from "@/content";
 import { Card, Container, SectionTitle } from "@/components/ui";
 import { routeInfo } from "@/lib/routes";
 import { PRACTICE } from "@/lib/site";
@@ -39,7 +40,7 @@ export default function AboutPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <div className="grid items-start gap-8 lg:grid-cols-[22rem_1fr]">
         <Image
-          src="/images/headshot.jpg"
+          src={UPSCALED_PHOTOS.headshot}
           alt="Dr. Mufaddal Gombera"
           width={1674}
           height={2000}

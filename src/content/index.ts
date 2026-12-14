@@ -9,6 +9,7 @@ export * from "./after";
 export * from "./safety";
 export * from "./learn";
 export * from "./print";
+export * from "./illustrations";
 
 /**
  * Date Dr. Gombera signed off the clinical content (MM/DD/YYYY).

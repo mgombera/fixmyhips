@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { HOME_CARE, MEDICATION_NOTICE, MEDICATION_TIPS, STANDARD_MEDICATIONS } from "@/content";
+import { HOME_CARE, ILLUSTRATIONS, MEDICATION_NOTICE, MEDICATION_TIPS, STANDARD_MEDICATIONS } from "@/content";
 import { Bullets, Card, Container, PageHeader, SectionTitle } from "@/components/ui";
 import { AlertIcon } from "@/components/icons";
+import { IllustrationFigure } from "@/components/IllustrationFigure";
 import { routeInfo } from "@/lib/routes";
 
 const r = routeInfo("/after/care");
@@ -35,6 +36,7 @@ export default function CarePage() {
             <h2 id={s.id} className="m-0 text-xl font-bold">
               {s.title}
             </h2>
+            {ILLUSTRATIONS[s.id] && <IllustrationFigure ill={ILLUSTRATIONS[s.id]} />}
             <Bullets items={s.points} />
           </Card>
         ))}
