@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { ANATOMY_VIDEO, VIDEO_NOTICE, approvedVideos, UPSCALED_PHOTOS } from "@/content";
-import { AnatomyVideo } from "@/components/AnatomyVideo";
+import { PATIENT_JOURNEY_VIDEO, VIDEO_NOTICE, approvedVideos, UPSCALED_PHOTOS } from "@/content";
+import { HostedVideo } from "@/components/HostedVideo";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { Container, SectionTitle } from "@/components/ui";
 import { routeInfo } from "@/lib/routes";
 
 const r = routeInfo("/videos");
+const JOURNEY_FILE = "/videos/2026-12-14-hip-impingement-patient-journey";
 export const metadata: Metadata = { title: r.title, description: r.summary, alternates: { canonical: "/videos" } };
 
 export default function VideosPage() {
@@ -27,12 +28,12 @@ export default function VideosPage() {
         </Container>
       </section>
       <Container className="flex flex-col gap-12 py-10">
-        <section aria-labelledby="anatomy" className="flex flex-col gap-4">
-          <SectionTitle id="anatomy">{ANATOMY_VIDEO.title}</SectionTitle>
+        <section aria-labelledby="journey" className="flex flex-col gap-4">
+          <SectionTitle id="journey">{PATIENT_JOURNEY_VIDEO.title}</SectionTitle>
           <div className="max-w-3xl">
-            <AnatomyVideo />
+            <HostedVideo file={JOURNEY_FILE} title={PATIENT_JOURNEY_VIDEO.title} />
           </div>
-          <p className="m-0 max-w-3xl">{ANATOMY_VIDEO.note}</p>
+          <p className="m-0 max-w-3xl">{PATIENT_JOURNEY_VIDEO.note}</p>
         </section>
 
         <section aria-labelledby="dr" className="flex flex-col gap-4">
