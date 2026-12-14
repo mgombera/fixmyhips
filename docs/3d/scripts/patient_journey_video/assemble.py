@@ -16,7 +16,7 @@ CL = os.path.abspath(argv[argv.index("--clips") + 1])
 OFF = 13.8
 A1 = [("F1-trail", "Hip pain that won't go away?"),
       ("F2-desk-v2", "Pain that interferes with daily life, work or sport."),
-      ("F3-clinic", "Dr. Gombera will explain your own findings.")]
+      ("F3-clinic-v3", "Dr. Gombera will explain your own findings.")]
 A2 = [(2, 4, 10, [(4, 10, "Your hip is a ball (the femoral head) in a socket (the acetabulum).")]),
  (3, 10, 16, [(10, 16, "The labrum is a ring of cartilage around the rim of the socket.")]),
  (4, 16, 22, [(16, 22, "A cam bump is extra bone where the ball meets the neck of the femur.")]),
