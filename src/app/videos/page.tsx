@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { ANATOMY_VIDEO, VIDEO_NOTICE, approvedVideos, UPSCALED_PHOTOS } from "@/content";
+import { ANATOMY_VIDEO, approvedVideos, UPSCALED_PHOTOS } from "@/content";
 import { AnatomyVideo } from "@/components/AnatomyVideo";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { Container, SectionTitle } from "@/components/ui";
@@ -27,10 +27,6 @@ export default function VideosPage() {
         </Container>
       </section>
       <Container className="flex flex-col gap-12 py-10">
-        <p role="note" className="m-0 rounded-xl border border-accent bg-surface p-4 font-semibold">
-          {VIDEO_NOTICE}
-        </p>
-
         <section aria-labelledby="anatomy" className="flex flex-col gap-4">
           <SectionTitle id="anatomy">{ANATOMY_VIDEO.title}</SectionTitle>
           <div className="max-w-3xl">

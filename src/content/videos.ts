@@ -126,7 +126,7 @@ export const VIDEOS: Video[] = RAW.map((v) => ({
   thumb: THUMBS.has(v.youtubeId) ? `/video-thumbs/${v.youtubeId}.jpg` : undefined,
 }));
 
-/** Shown under every video. The full VIDEO_NOTICE appears at the top of each video page. */
+/** Shown under every video. (The full VIDEO_NOTICE box was removed from the Videos page 12/14/2026 at Dr. Gombera's request.) */
 export const VIDEO_CAPTION = "These videos are only a suggestion and are not formal medical advice.";
 
 // Shortened 11/01/2026 when the exercise videos were removed (Dr. Gombera).
