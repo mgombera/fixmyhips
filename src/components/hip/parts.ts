@@ -1,6 +1,26 @@
 export type PartId = "labrum" | "cartilage" | "cam" | "pincer" | "capsule" | "gluteus-medius" | "femur" | "pelvis";
-export type ViewId = "front" | "side" | "inside";
+export type ViewId = "front" | "side" | "inside" | "motion";
 export type Stage = "before" | "after";
+
+/** Motion shown on the 3D page: flexion to 90 degrees, then internal rotation to 30 degrees. */
+export const FLEX_MAX = 90;
+export const IR_MAX = 30;
+const FLEX_SHARE = 0.6; // the first 60% of the motion is flexion, the rest internal rotation
+export function poseAt(p: number) {
+  const flex = FLEX_MAX * Math.min(1, p / FLEX_SHARE);
+  const ir = IR_MAX * Math.max(0, (p - FLEX_SHARE) / (1 - FLEX_SHARE));
+  return { flex, ir };
+}
+
+/** Caption for the motion, by stage and position (0 to 1). Wording follows the approved anatomy text. */
+export function motionCaption(stage: Stage, p: number) {
+  if (p <= 0) return "Press Play to bend the hip up and turn it inward, the motion that brings on impingement.";
+  if (p < 0.6) return "Bending the hip up (flexion).";
+  if (p < 0.9) return "Turning the hip inward (internal rotation).";
+  return stage === "before"
+    ? "The cam bump meets the rim of the socket and pinches the labrum (red). Repeated pinching damages the labrum and cartilage."
+    : "After osteoplasty the reshaped bone clears the rim, so the hip turns without pinching the labrum.";
+}
 
 /** Parts with patient text in content/learn.ts (ANATOMY), in list order. */
 export const EXPLAINED: PartId[] = ["labrum", "cartilage", "cam", "pincer", "capsule", "gluteus-medius"];

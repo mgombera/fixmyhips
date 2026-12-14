@@ -6,6 +6,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import L from "./landmarks.json";
+import { FLEX_MAX, IR_MAX, poseAt } from "./parts";
 import type { PartId, ViewId, Stage } from "./parts";
 import { ANCHOR as G_ANCHOR, BARE, FOOTPRINTS, MED_MUSCLE, MIN_MUSCLE, SUTURE, buildSoftTissue, smooth } from "./glute/gluteTissue";
 
@@ -48,6 +49,53 @@ const v = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
 const RIM_N = v(L.acetabular_rim.plane_normal).normalize();
 const ACET_C = v(L.acetabulum.center);
 
+/** Femur orientation for a pose. Frame: +X medial, +Y superior, +Z anterior (right hip). */
+function femurQuat(flex: number, ir: number, out = new THREE.Quaternion()) {
+  const qIr = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(ir));
+  const qFlex = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -THREE.MathUtils.degToRad(flex));
+  return out.copy(qFlex).multiply(qIr);
+}
+/** How strongly the pinch shows (0 to 1) along the motion: it starts as the cam reaches the rim. */
+const pinchAt = (p: number) => smooth(0.86, 0.98, p);
+
+/** Per-vertex contact weight on a labrum mesh where the cam meets it at the end of the motion. */
+function contactWeights(labrum: THREE.Mesh, cam: THREE.Mesh) {
+  labrum.updateMatrix();
+  cam.updateMatrix();
+  const q = femurQuat(FLEX_MAX, IR_MAX);
+  const CP = cam.geometry.attributes.position;
+  const pts: THREE.Vector3[] = [];
+  for (let i = 0; i < CP.count; i += 12) pts.push(new THREE.Vector3().fromBufferAttribute(CP, i).applyMatrix4(cam.matrix).applyQuaternion(q));
+  const box = new THREE.Box3().setFromPoints(pts).expandByScalar(0.011);
+  const LP = labrum.geometry.attributes.position;
+  const w = new Float32Array(LP.count);
+  const x = new THREE.Vector3();
+  for (let i = 0; i < LP.count; i++) {
+    x.fromBufferAttribute(LP, i).applyMatrix4(labrum.matrix);
+    if (!box.containsPoint(x)) continue;
+    let d = Infinity;
+    for (const c of pts) d = Math.min(d, x.distanceToSquared(c));
+    w[i] = 1 - smooth(0.002, 0.01, Math.sqrt(d));
+  }
+  return w;
+}
+
+/** Labrum geometry with a colour attribute that turns red where the cam pinches it. */
+function pinchGeometry(g: THREE.BufferGeometry, w: Float32Array) {
+  const out = g.clone();
+  out.setAttribute("color", new THREE.BufferAttribute(new Float32Array(w.length * 3).fill(1), 3));
+  return out;
+}
+function paintPinch(g: THREE.BufferGeometry, w: Float32Array, base: string, k: number) {
+  const b = new THREE.Color(base), red = new THREE.Color("#ff1f1f"), c = new THREE.Color();
+  const col = g.attributes.color as THREE.BufferAttribute;
+  for (let i = 0; i < w.length; i++) {
+    c.copy(b).lerp(red, w[i] * k);
+    col.setXYZ(i, c.r, c.g, c.b);
+  }
+  col.needsUpdate = true;
+}
+
 type PartProps = {
   id: PartId;
   selected: PartId | null;
@@ -66,9 +114,11 @@ type PartProps = {
   /** Vertex colours carry the full colour (not just shading): use a white base. */
   tinted?: boolean;
   finish?: Finish;
+  /** Selection and hover glow (off while a colour change must read cleanly). */
+  glow?: boolean;
 };
 
-function Part({ id, selected, onSelect, color, opacity = 1, side, geometry, position, quaternion, scale, children, roughness, vertexColors = false, renderOrder, tinted = false, finish = {} }: PartProps) {
+function Part({ id, selected, onSelect, color, opacity = 1, side, geometry, position, quaternion, scale, children, roughness, vertexColors = false, renderOrder, tinted = false, finish = {}, glow = true }: PartProps) {
   const active = selected === id;
   const [hover, setHover] = useState(false);
   return (
@@ -109,7 +159,7 @@ function Part({ id, selected, onSelect, color, opacity = 1, side, geometry, posi
         side={side ?? THREE.FrontSide}
         vertexColors={vertexColors}
         emissive={color}
-        emissiveIntensity={active ? 0.38 : hover ? 0.18 : 0}
+        emissiveIntensity={!glow ? 0 : active ? 0.38 : hover ? 0.18 : 0}
       />
     </mesh>
   );
@@ -238,6 +288,7 @@ function Scene({
   showGlute,
   graft,
   hideFemur,
+  motion,
 }: {
   selected: PartId | null;
   onSelect: (id: PartId) => void;
@@ -245,6 +296,7 @@ function Scene({
   showGlute: boolean;
   graft: boolean;
   hideFemur: boolean;
+  motion: number;
 }) {
   const { nodes } = useGLTF(MODEL_URL, false, true) as unknown as { nodes: Record<string, THREE.Mesh> };
   const p = { selected, onSelect };
@@ -257,9 +309,19 @@ function Scene({
   const tear = useMemo(() => liftedTear(nodes.labrum_tear), [nodes]);
   const at = (n: THREE.Mesh) => ({ position: n.position, quaternion: n.quaternion, scale: n.scale });
 
+  // Motion: the femur and everything on it turn about the femoral head center.
+  const { flex, ir } = poseAt(motion);
+  const femurQ = useMemo(() => femurQuat(flex, ir), [flex, ir]);
+  const moving = motion > 0.001;
+  const wIntact = useMemo(() => contactWeights(nodes.labrum_intact, nodes.cam), [nodes]);
+  const labIntact = useMemo(() => pinchGeometry(nodes.labrum_intact.geometry, wIntact), [nodes, wIntact]);
+  const pinch = stage === "before" ? pinchAt(motion) : 0;
+  useEffect(() => paintPinch(labIntact, wIntact, LABRUM, pinch), [labIntact, wIntact, pinch]);
+
   return (
     <group scale={S}>
       <Bone {...p} id="pelvis" node={nodes.pelvis} />
+      <group quaternion={femurQ}>
       {!hideFemur &&
         (bareFemur && stage === "before" ? (
           <Part {...p} id="femur" color={BONE} geometry={bareFemur} position={nodes.femur.position} quaternion={nodes.femur.quaternion} scale={nodes.femur.scale} finish={F.bone} vertexColors tinted />
@@ -269,13 +331,14 @@ function Scene({
 
       <Mesh {...p} id="cartilage" color={CARTILAGE} node={nodes.cartilage_acetabulum} finish={F.cartilage} opacity={0.95} />
       {!hideFemur && <Mesh {...p} id="cartilage" color={CARTILAGE} node={nodes.cartilage_femoral} finish={F.cartilage} opacity={0.6} />}
+      {stage === "before" && !hideFemur && <Mesh {...p} id="cam" color={BUMP} node={nodes.cam} finish={F.bump} />}
+      </group>
 
       {stage === "before" ? (
         <>
-          <Mesh {...p} id="labrum" color={LABRUM} node={nodes.labrum_intact} finish={F.labrum} />
+          <Part {...p} id="labrum" color={LABRUM} geometry={labIntact} {...at(nodes.labrum_intact)} finish={F.labrum} vertexColors tinted glow={pinch < 0.05} />
           <Part {...p} id="labrum" color={TEAR} geometry={tear} {...at(nodes.labrum_tear)} finish={F.tear} side={THREE.DoubleSide} />
           <Mesh {...p} id="pincer" color={BUMP} node={nodes.pincer} finish={F.bump} />
-          {!hideFemur && <Mesh {...p} id="cam" color={BUMP} node={nodes.cam} finish={F.bump} />}
         </>
       ) : (
         <>
@@ -285,7 +348,7 @@ function Scene({
         </>
       )}
 
-      {!hideFemur && <Part {...p} id="capsule" color={CAPSULE} geometry={capsule} {...at(nodes.capsule)} opacity={0.24} side={THREE.DoubleSide} renderOrder={5} vertexColors finish={F.capsule} />}
+      {!hideFemur && !moving && <Part {...p} id="capsule" color={CAPSULE} geometry={capsule} {...at(nodes.capsule)} opacity={0.24} side={THREE.DoubleSide} renderOrder={5} vertexColors finish={F.capsule} />}
 
       {glute && gm && (
         <>
@@ -314,6 +377,12 @@ const TARGET: [number, number, number] = [-0.4, 0.6, 0];
 const VIEWS: Record<ViewId, { pos: [number, number, number]; target: [number, number, number] }> = {
   front: { pos: [-0.8, 1.2, 18.5], target: TARGET },
   side: { pos: [-18.5, 1.2, 2.5], target: TARGET },
+  // Close on the superior rim, where the cam meets the labrum at the end of the motion.
+  motion: (() => {
+    const contact = new THREE.Vector3(-0.0174, 0.0243, 0.0017).multiplyScalar(S);
+    const dir = new THREE.Vector3(-0.8, 0.5, -0.3).normalize();
+    return { pos: contact.clone().addScaledVector(dir, 7.5).toArray() as [number, number, number], target: contact.toArray() as [number, number, number] };
+  })(),
   inside: {
     pos: RIM_N.clone().multiplyScalar(S * 0.15).add(ACET_C.clone().multiplyScalar(S)).toArray() as [number, number, number],
     target: ACET_C.clone().multiplyScalar(S).toArray() as [number, number, number],
@@ -348,6 +417,7 @@ export default function HipModel3D({
   graft,
   hideFemur,
   autoRotate,
+  motion = 0,
 }: {
   selected: PartId | null;
   onSelect: (id: PartId) => void;
@@ -357,6 +427,7 @@ export default function HipModel3D({
   graft: boolean;
   hideFemur: boolean;
   autoRotate: boolean;
+  motion?: number;
 }) {
   const controls = useRef<OrbitControlsImpl | null>(null);
   return (
@@ -374,7 +445,7 @@ export default function HipModel3D({
         <Lightformer form="ring" intensity={0.6} position={[0, -6, 0]} rotation-x={Math.PI / 2} scale={6} />
       </Environment>
       <Suspense fallback={null}>
-        <Scene selected={selected} onSelect={onSelect} stage={stage} showGlute={showGlute} graft={graft} hideFemur={hideFemur} />
+        <Scene selected={selected} onSelect={onSelect} stage={stage} showGlute={showGlute} graft={graft} hideFemur={hideFemur} motion={motion} />
       </Suspense>
       <OrbitControls ref={controls} makeDefault enablePan={false} minDistance={1.5} maxDistance={25} autoRotate={autoRotate} autoRotateSpeed={0.5} />
       <CameraRig view={view} controls={controls} />
