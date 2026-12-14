@@ -12,7 +12,7 @@ NAVY, TEXT, ACCENT, MUTED = "#0c1124", "#e8ecf1", "#4db8ff", "#a3adc2"
 
 # (shot, start s, end s, caption cues [(start, end, text)])
 SHOTS = [
- (1, 0, 4, [(0, 4, "Hip impingement and hip arthroscopy")]),
+ (1, 0, 4, [(0, 4, "Understanding Hip Impingement · Developed by Mufaddal Gombera, MD · www.gomberamd.com")]),
  (2, 4, 10, [(4, 10, "Your hip is a ball (the femoral head) in a socket (the acetabulum).")]),
  (3, 10, 16, [(10, 16, "The labrum is a ring of cartilage around the rim of the socket.")]),
  (4, 16, 22, [(16, 22, "A cam bump is extra bone where the ball meets the neck of the femur.")]),
@@ -21,7 +21,7 @@ SHOTS = [
  (7, 37, 43, [(37, 43, "Arthroscopy reshapes the bone. This is called osteoplasty.")]),
  (8, 43, 49, [(43, 49, "The labrum is repaired back to the bone with anchors and sutures.")]),
  (9, 49, 55, [(49, 55, "After osteoplasty, the hip moves without pinching the labrum.")]),
- (10, 55, 58, [(55, 58, "fixmyhips.com · Dr. Mufaddal Gombera, Fondren Orthopedic Group")]),
+ (10, 55, 58, [(55, 58, "Understanding Hip Impingement · Developed by Mufaddal Gombera, MD · www.gomberamd.com")]),
 ]
 TOTAL = 58 * FPS
 
@@ -106,11 +106,14 @@ def logo(ch, a, b, y, size):
     print("LOGO widths", w)
     return out
 a, b = F(0), F(4) + H
-card = [color("c1", 10, a, b, NAVY)] + logo(11, a, b, 0.56, 190) + [text("t1", 14, a, b, "Hip impingement and hip arthroscopy", inter, 54, MUTED, 0.38)]
+card = [color("c1", 10, a, b, NAVY)] + logo(11, a, b, 0.66, 170) + [text("t1", 14, a, b, "Understanding Hip Impingement", inter, 60, TEXT, 0.46),
+        text("t2", 15, a, b, "Developed by Mufaddal Gombera, MD", inter, 44, MUTED, 0.345),
+        text("t3", 16, a, b, "www.gomberamd.com", inter, 40, MUTED, 0.265)]
 for s in card: fade(s, a, b, n=2 * H, fin=False)
 a, b = F(55) - H, TOTAL + 1
-card = [color("c2", 10, a, b, NAVY), text("e1", 11, a, b, "fixmyhips.com", barlow, 170, TEXT, 0.56),
-        text("e2", 12, a, b, "Dr. Mufaddal Gombera, Fondren Orthopedic Group", inter, 50, MUTED, 0.38)]
+card = [color("c2", 10, a, b, NAVY), text("e1", 14, a, b, "Understanding Hip Impingement", inter, 60, TEXT, 0.46),
+        text("e2", 15, a, b, "Developed by Mufaddal Gombera, MD", inter, 44, MUTED, 0.345),
+        text("e3", 16, a, b, "www.gomberamd.com", inter, 40, MUTED, 0.265)] + logo(11, a, b, 0.66, 170)
 for s in card: fade(s, a, b, n=2 * H, fout=False)
 
 r = sc.render
