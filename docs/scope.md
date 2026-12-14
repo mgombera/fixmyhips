@@ -459,6 +459,7 @@ How to hand this to Claude Code: give it this document, the three PT protocols, 
 | myHealthTrack (11/01/2026) | Optional Home program tab (Option 2) linking to mht.link/fondren2; neutral wording, no savings claims; therapist and printed protocol come first |
 | Videos (11/22/2026) | Added "What Is Hip Arthroscopy?" and "A Day in the Operating Room" (Dr. Gombera's channel); one- to two-line summaries under each video; order: patient story, what it is, the OR, the surgery, Houston overview |
 | Video thumbnails (11/22/2026) | Each video's YouTube thumbnail is copied onto the site at build time (no request to YouTube until play); a navy Fix My Hips title card shows if one can't be fetched |
+| 3D anatomy model (12/13/2026) | Approved by Dr. Gombera: sculpted labrum, cartilage, capsule, cam, pincer, anchors and sutures with studio lighting; the 3D page shows the standard procedure only (procedure drop-down with the revision and glute repair views removed) |
 | Standard protocol Phase II (10/31/2026) | Keep the original: no standing hip abduction isometrics or clamshells; keep "Minimize hip flexion if symptomatic" |
 
 **Still open**
