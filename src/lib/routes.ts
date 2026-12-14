@@ -36,6 +36,7 @@ export const PRIMARY_NAV = [
   { href: "/hip", label: "Your Hip" },
   { href: "/videos", label: "Videos" },
   { href: "/faq", label: "FAQ" },
+  { href: "/print", label: "Print Center" },
   { href: "/contact", label: "Contact" },
 ];
 
