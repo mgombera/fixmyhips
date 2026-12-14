@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { VIDEO_CAPTION } from "@/content";
 import type { Video } from "@/content";
 
 // Click-to-load YouTube embed. Nothing is requested from YouTube until the
@@ -11,7 +10,6 @@ import type { Video } from "@/content";
 export function VideoPlayer({ video }: { video: Video }) {
   const [playing, setPlaying] = useState(false);
   const title = video.title ?? "Video";
-  const caption = <p className="m-0 mt-1.5 text-xs text-muted">{VIDEO_CAPTION}</p>;
   if (playing) {
     return (
       <div>
@@ -24,7 +22,6 @@ export function VideoPlayer({ video }: { video: Video }) {
           allowFullScreen
         />
       </div>
-      {caption}
       </div>
     );
   }
@@ -68,7 +65,6 @@ export function VideoPlayer({ video }: { video: Video }) {
         <span className="font-semibold leading-snug [text-shadow:0_1px_3px_rgb(0_0_0/0.8)]">{title}</span>
         {video.channel && <span className="text-sm text-white/80">{video.channel} on YouTube</span>}
       </button>
-      {caption}
     </div>
   );
 }
