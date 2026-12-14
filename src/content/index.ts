@@ -5,6 +5,7 @@ export * from "./protocols";
 export * from "./exercises";
 export * from "./videos";
 export * from "./anatomy-video";
+export * from "./patient-journey-video";
 export * from "./before";
 export * from "./after";
 export * from "./safety";
