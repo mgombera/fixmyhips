@@ -1,13 +1,13 @@
 "use client";
 
-import { Canvas, useThree } from "@react-three/fiber";
-import { OrbitControls, useGLTF } from "@react-three/drei";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Environment, Lightformer, OrbitControls, useGLTF } from "@react-three/drei";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import L from "./landmarks.json";
 import type { PartId, ViewId, Stage } from "./parts";
-import { ANCHOR as G_ANCHOR, BARE, MED_MUSCLE, MIN_MUSCLE, SUTURE, buildSoftTissue, isFootprint } from "./glute/gluteTissue";
+import { ANCHOR as G_ANCHOR, BARE, FOOTPRINTS, MED_MUSCLE, MIN_MUSCLE, SUTURE, buildSoftTissue, smooth } from "./glute/gluteTissue";
 
 // Right hip built on CT-derived bone meshes (HuBMAP HRA, Visible Human Male,
 // CC BY 4.0) with baked shading. The labrum, cartilage, cam, pincer, capsule and
@@ -30,6 +30,20 @@ const BUMP = "#ff9b57";
 const ANCHOR = "#ffffff";
 const CAPSULE = "#cdb8f2";
 
+/** Surface finishes (MeshPhysicalMaterial extras) by tissue. */
+type Finish = { roughness?: number; clearcoat?: number; clearcoatRoughness?: number; sheen?: number; sheenColor?: string; sheenRoughness?: number; envMapIntensity?: number };
+const F: Record<string, Finish> = {
+  bone: { roughness: 0.72, clearcoat: 0.08, clearcoatRoughness: 0.6, envMapIntensity: 0.9 },
+  cartilage: { roughness: 0.28, clearcoat: 0.6, clearcoatRoughness: 0.25, sheen: 0.3, sheenColor: "#e6f2ff", sheenRoughness: 0.5 },
+  labrum: { roughness: 0.34, clearcoat: 0.55, clearcoatRoughness: 0.3, sheen: 0.25, sheenColor: "#cfe8ff", sheenRoughness: 0.6 },
+  tear: { roughness: 0.45, clearcoat: 0.4, clearcoatRoughness: 0.35 },
+  bump: { roughness: 0.6, clearcoat: 0.1 },
+  implant: { roughness: 0.22, clearcoat: 0.9, clearcoatRoughness: 0.12, envMapIntensity: 1.2 },
+  suture: { roughness: 0.4, sheen: 0.6, sheenColor: "#ffffff", sheenRoughness: 0.4 },
+  capsule: { roughness: 0.5, sheen: 0.4, sheenColor: "#f3ecff", sheenRoughness: 0.5 },
+  muscle: { roughness: 0.5, sheen: 0.3, sheenColor: "#ffd6cf", sheenRoughness: 0.45, clearcoat: 0.15, clearcoatRoughness: 0.5 },
+};
+
 const v = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
 const RIM_N = v(L.acetabular_rim.plane_normal).normalize();
 const ACET_C = v(L.acetabulum.center);
@@ -51,9 +65,10 @@ type PartProps = {
   renderOrder?: number;
   /** Vertex colours carry the full colour (not just shading): use a white base. */
   tinted?: boolean;
+  finish?: Finish;
 };
 
-function Part({ id, selected, onSelect, color, opacity = 1, side, geometry, position, quaternion, scale, children, roughness = 0.62, vertexColors = false, renderOrder, tinted = false }: PartProps) {
+function Part({ id, selected, onSelect, color, opacity = 1, side, geometry, position, quaternion, scale, children, roughness, vertexColors = false, renderOrder, tinted = false, finish = {} }: PartProps) {
   const active = selected === id;
   const [hover, setHover] = useState(false);
   return (
@@ -78,10 +93,16 @@ function Part({ id, selected, onSelect, color, opacity = 1, side, geometry, posi
       }}
     >
       {children}
-      <meshStandardMaterial
+      <meshPhysicalMaterial
         color={tinted ? "#ffffff" : color}
-        roughness={roughness}
+        roughness={roughness ?? finish.roughness ?? 0.62}
         metalness={0.02}
+        clearcoat={finish.clearcoat ?? 0}
+        clearcoatRoughness={finish.clearcoatRoughness ?? 0.3}
+        sheen={finish.sheen ?? 0}
+        sheenColor={finish.sheenColor ?? "#ffffff"}
+        sheenRoughness={finish.sheenRoughness ?? 0.5}
+        envMapIntensity={finish.envMapIntensity ?? 1}
         transparent={opacity < 1}
         opacity={opacity}
         depthWrite={opacity >= 1}
@@ -96,11 +117,25 @@ function Part({ id, selected, onSelect, color, opacity = 1, side, geometry, posi
 
 function Bone({ node, ...rest }: Omit<PartProps, "color" | "geometry"> & { node: THREE.Mesh }) {
   return (
-    <Part {...rest} color={BONE} geometry={node.geometry} position={node.position} quaternion={node.quaternion} scale={node.scale} roughness={0.75} vertexColors />
+    <Part {...rest} color={BONE} geometry={node.geometry} position={node.position} quaternion={node.quaternion} scale={node.scale} finish={F.bone} vertexColors />
   );
 }
 
-/** Femur with the gluteus footprint painted orange (bare bone), keeping the baked shading. */
+/** Soft footprint weight (0 to 1) at a femur point: feathered ellipses on the trochanter facets. */
+function footprintWeight(q: THREE.Vector3) {
+  let w = 0;
+  for (const [f, su, sw] of FOOTPRINTS) {
+    const d = q.clone().sub(v(f.center));
+    const off = Math.abs(d.dot(v(f.normal)));
+    const a = d.dot(v(f.up)) / (su * f.height * 0.5);
+    const b = d.dot(v(f.across)) / (sw * f.width * 0.5);
+    const r = Math.sqrt(a * a + b * b);
+    w = Math.max(w, (1 - smooth(1.05, 1.4, r)) * (1 - smooth(0.008, 0.016, off)));
+  }
+  return w;
+}
+
+/** Femur with the gluteus footprint painted orange (bare bone), feathered, keeping the baked shading. */
 function footprintFemur(node: THREE.Mesh) {
   const g = node.geometry.clone();
   const P = g.attributes.position;
@@ -110,15 +145,84 @@ function footprintFemur(node: THREE.Mesh) {
   const bone = new THREE.Color(BONE); // three.js stores colours in linear space already
   const bare = new THREE.Color(BARE);
   const q = new THREE.Vector3();
+  const c = new THREE.Color();
   for (let i = 0; i < P.count; i++) {
     q.fromBufferAttribute(P, i).applyMatrix4(node.matrix);
-    const c = isFootprint(q) ? bare : bone;
+    c.copy(bone).lerp(bare, footprintWeight(q));
     const k = shade ? shade.getX(i) : 1;
     out[i * 3] = c.r * k;
     out[i * 3 + 1] = c.g * k;
     out[i * 3 + 2] = c.b * k;
   }
   g.setAttribute("color", new THREE.BufferAttribute(out, 3));
+  return g;
+}
+
+/** Capsule that fades out toward its free edges (no hard line where it ends). */
+function featheredCapsule(node: THREE.Mesh) {
+  const g = node.geometry.clone();
+  const P = g.attributes.position;
+  const idx = g.index;
+  const n = P.count;
+  // Boundary edges are used by exactly one triangle.
+  const edges = new Map<string, number>();
+  const tri = idx ? idx.array : Array.from({ length: n }, (_, i) => i);
+  for (let t = 0; t < tri.length; t += 3) {
+    for (let e = 0; e < 3; e++) {
+      const a = tri[t + e], b = tri[t + ((e + 1) % 3)];
+      const k = a < b ? `${a}_${b}` : `${b}_${a}`;
+      edges.set(k, (edges.get(k) ?? 0) + 1);
+    }
+  }
+  const border: THREE.Vector3[] = [];
+  const seen = new Set<number>();
+  for (const [k, c] of edges) {
+    if (c !== 1) continue;
+    for (const i of k.split("_").map(Number)) if (!seen.has(i)) { seen.add(i); border.push(new THREE.Vector3().fromBufferAttribute(P, i)); }
+  }
+  const q = new THREE.Vector3();
+  const rgba = new Float32Array(n * 4);
+  const FADE = 0.006; // meters
+  for (let i = 0; i < n; i++) {
+    q.fromBufferAttribute(P, i);
+    let d = Infinity;
+    for (let j = 0; j < border.length; j += 2) d = Math.min(d, q.distanceToSquared(border[j]));
+    const a = smooth(0, FADE, Math.sqrt(d));
+    rgba[i * 4] = rgba[i * 4 + 1] = rgba[i * 4 + 2] = 1;
+    rgba[i * 4 + 3] = a;
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(rgba, 4));
+  return g;
+}
+
+/** The torn segment of the labrum, peeled away from the rim in its middle (a lifted flap). */
+function liftedTear(node: THREE.Mesh) {
+  const g = node.geometry.clone();
+  const P = g.attributes.position;
+  const n = P.count;
+  const c = new THREE.Vector3();
+  for (let i = 0; i < n; i++) c.add(new THREE.Vector3().fromBufferAttribute(P, i));
+  c.divideScalar(n);
+  // Tangent along the tear: the farthest-apart direction from the centroid.
+  let far = new THREE.Vector3(), best = 0;
+  const q = new THREE.Vector3();
+  for (let i = 0; i < n; i++) { q.fromBufferAttribute(P, i); const d = q.distanceToSquared(c); if (d > best) { best = d; far = q.clone(); } }
+  const tan = far.sub(c).normalize();
+  const half = Math.sqrt(best);
+  // Peel toward the joint center and away from the rim plane.
+  node.updateMatrix();
+  const inv = node.matrix.clone().invert();
+  const toCenter = ACET_C.clone().applyMatrix4(inv).sub(c).normalize();
+  const dir = toCenter.multiplyScalar(0.8).add(RIM_N.clone().transformDirection(inv).multiplyScalar(-0.6)).normalize();
+  for (let i = 0; i < n; i++) {
+    q.fromBufferAttribute(P, i);
+    const along = Math.abs(q.clone().sub(c).dot(tan)) / half;
+    const w = 1 - smooth(0.25, 1, along);
+    q.addScaledVector(dir, 0.0022 * w);
+    P.setXYZ(i, q.x, q.y, q.z);
+  }
+  P.needsUpdate = true;
+  g.computeVertexNormals();
   return g;
 }
 
@@ -149,50 +253,53 @@ function Scene({
   const glute = useMemo(() => (showGlute ? buildSoftTissue(nodes.pelvis, nodes.femur) : null), [showGlute, nodes]);
   const bareFemur = useMemo(() => (showGlute ? footprintFemur(nodes.femur) : null), [showGlute, nodes]);
   const gm = glute ? (stage === "before" ? glute.before : glute.after) : null;
+  const capsule = useMemo(() => featheredCapsule(nodes.capsule), [nodes]);
+  const tear = useMemo(() => liftedTear(nodes.labrum_tear), [nodes]);
+  const at = (n: THREE.Mesh) => ({ position: n.position, quaternion: n.quaternion, scale: n.scale });
 
   return (
     <group scale={S}>
       <Bone {...p} id="pelvis" node={nodes.pelvis} />
       {!hideFemur &&
         (bareFemur && stage === "before" ? (
-          <Part {...p} id="femur" color={BONE} geometry={bareFemur} position={nodes.femur.position} quaternion={nodes.femur.quaternion} scale={nodes.femur.scale} roughness={0.75} vertexColors tinted />
+          <Part {...p} id="femur" color={BONE} geometry={bareFemur} position={nodes.femur.position} quaternion={nodes.femur.quaternion} scale={nodes.femur.scale} finish={F.bone} vertexColors tinted />
         ) : (
           <Bone {...p} id="femur" node={nodes.femur} />
         ))}
 
-      <Mesh {...p} id="cartilage" color={CARTILAGE} node={nodes.cartilage_acetabulum} roughness={0.35} opacity={0.92} />
-      {!hideFemur && <Mesh {...p} id="cartilage" color={CARTILAGE} node={nodes.cartilage_femoral} roughness={0.35} opacity={0.6} />}
+      <Mesh {...p} id="cartilage" color={CARTILAGE} node={nodes.cartilage_acetabulum} finish={F.cartilage} opacity={0.95} />
+      {!hideFemur && <Mesh {...p} id="cartilage" color={CARTILAGE} node={nodes.cartilage_femoral} finish={F.cartilage} opacity={0.6} />}
 
       {stage === "before" ? (
         <>
-          <Mesh {...p} id="labrum" color={LABRUM} node={nodes.labrum_intact} roughness={0.45} />
-          <Mesh {...p} id="labrum" color={TEAR} node={nodes.labrum_tear} roughness={0.5} />
-          <Mesh {...p} id="pincer" color={BUMP} node={nodes.pincer} />
-          {!hideFemur && <Mesh {...p} id="cam" color={BUMP} node={nodes.cam} />}
+          <Mesh {...p} id="labrum" color={LABRUM} node={nodes.labrum_intact} finish={F.labrum} />
+          <Part {...p} id="labrum" color={TEAR} geometry={tear} {...at(nodes.labrum_tear)} finish={F.tear} side={THREE.DoubleSide} />
+          <Mesh {...p} id="pincer" color={BUMP} node={nodes.pincer} finish={F.bump} />
+          {!hideFemur && <Mesh {...p} id="cam" color={BUMP} node={nodes.cam} finish={F.bump} />}
         </>
       ) : (
         <>
-          <Mesh {...p} id="labrum" color={graft ? GRAFT : LABRUM} node={nodes.labrum_repaired} roughness={0.45} />
-          <Mesh {...p} id="labrum" color={ANCHOR} node={nodes.anchors} roughness={0.3} />
-          <Mesh {...p} id="labrum" color={ANCHOR} node={nodes.sutures} roughness={0.4} />
+          <Mesh {...p} id="labrum" color={graft ? GRAFT : LABRUM} node={nodes.labrum_repaired} finish={F.labrum} />
+          <Mesh {...p} id="labrum" color={ANCHOR} node={nodes.anchors} finish={F.implant} />
+          <Mesh {...p} id="labrum" color={ANCHOR} node={nodes.sutures} finish={F.suture} />
         </>
       )}
 
-      {!hideFemur && <Mesh {...p} id="capsule" color={CAPSULE} node={nodes.capsule} opacity={0.22} side={THREE.DoubleSide} renderOrder={5} />}
+      {!hideFemur && <Part {...p} id="capsule" color={CAPSULE} geometry={capsule} {...at(nodes.capsule)} opacity={0.24} side={THREE.DoubleSide} renderOrder={5} vertexColors finish={F.capsule} />}
 
       {glute && gm && (
         <>
-          <Part {...p} id="gluteus-medius" color={MIN_MUSCLE} geometry={gm.min.geometry} roughness={0.5} vertexColors tinted />
-          <Part {...p} id="gluteus-medius" color={MED_MUSCLE} geometry={gm.med.geometry} roughness={0.5} vertexColors tinted renderOrder={1} />
+          <Part {...p} id="gluteus-medius" color={MIN_MUSCLE} geometry={gm.min.geometry} finish={F.muscle} vertexColors tinted />
+          <Part {...p} id="gluteus-medius" color={MED_MUSCLE} geometry={gm.med.geometry} finish={F.muscle} vertexColors tinted renderOrder={1} />
           {stage === "after" && (
             <>
               {[...glute.knots, ...glute.anchors].map((a, i) => (
-                <Part key={i} {...p} id="gluteus-medius" color={G_ANCHOR} position={a}>
+                <Part key={i} {...p} id="gluteus-medius" color={G_ANCHOR} position={a} finish={F.implant}>
                   <sphereGeometry args={[0.0017, 16, 12]} />
                 </Part>
               ))}
               {glute.sutures.map((g, i) => (
-                <Part key={`s${i}`} {...p} id="gluteus-medius" color={SUTURE} geometry={g} roughness={0.4} />
+                <Part key={`s${i}`} {...p} id="gluteus-medius" color={SUTURE} geometry={g} finish={F.suture} />
               ))}
             </>
           )}
@@ -212,6 +319,14 @@ const VIEWS: Record<ViewId, { pos: [number, number, number]; target: [number, nu
     target: ACET_C.clone().multiplyScalar(S).toArray() as [number, number, number],
   },
 };
+
+/** A soft light that rides with the camera, so the inside of the socket is never in the dark. */
+function Headlight() {
+  const { camera } = useThree();
+  const light = useRef<THREE.PointLight>(null);
+  useFrame(() => light.current?.position.copy(camera.position));
+  return <pointLight ref={light} intensity={18} distance={0} decay={1.2} color="#fff6ea" />;
+}
 
 function CameraRig({ view, controls }: { view: ViewId; controls: React.RefObject<OrbitControlsImpl | null> }) {
   const { camera } = useThree();
@@ -247,9 +362,17 @@ export default function HipModel3D({
   return (
     <Canvas camera={{ position: VIEWS.front.pos, fov: 38, near: 0.05, far: 200 }} dpr={[1, 2]} gl={{ antialias: true, preserveDrawingBuffer: true }} aria-hidden="true">
       <color attach="background" args={["#0c1124"]} />
-      <hemisphereLight args={["#ffffff", "#3a4366", 0.75]} />
-      <directionalLight position={[-6, 8, 10]} intensity={1.7} />
-      <directionalLight position={[8, -2, -6]} intensity={0.5} />
+      <hemisphereLight args={["#ffffff", "#3a4366", 0.35]} />
+      <directionalLight position={[-6, 8, 10]} intensity={1.25} />
+      <directionalLight position={[8, -2, -6]} intensity={0.35} />
+      <Headlight />
+      {/* Soft studio reflections, built locally (no image download). */}
+      <Environment resolution={128} frames={1}>
+        <Lightformer form="rect" intensity={2.2} position={[0, 6, 8]} scale={[12, 5, 1]} />
+        <Lightformer form="rect" intensity={1.1} position={[-9, 2, 2]} rotation-y={Math.PI / 2} scale={[8, 6, 1]} />
+        <Lightformer form="rect" intensity={0.8} color="#bcd4ff" position={[9, 1, -3]} rotation-y={-Math.PI / 2} scale={[8, 6, 1]} />
+        <Lightformer form="ring" intensity={0.6} position={[0, -6, 0]} rotation-x={Math.PI / 2} scale={6} />
+      </Environment>
       <Suspense fallback={null}>
         <Scene selected={selected} onSelect={onSelect} stage={stage} showGlute={showGlute} graft={graft} hideFemur={hideFemur} />
       </Suspense>

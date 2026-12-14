@@ -10,7 +10,7 @@ import type { Surf } from "./softTissue";
 // build and check it.
 
 export const BONE = "#ddd2ba";
-export const TENDON = "#fbf8f2";
+export const TENDON = "#ebe3d3";
 export const TEAR = "#ff4d4d";
 export const BARE = "#ff9b57";
 export const BURSA = "#f28db2";
@@ -47,7 +47,7 @@ export const isFootprint = (q: THREE.Vector3) => FOOTPRINTS.some(([f, a, b]) => 
 
 export const MED_MUSCLE = "#b4514a";
 export const MIN_MUSCLE = "#8f3f5e";
-export const MIN_TENDON = "#f3e4ea";
+export const MIN_TENDON = "#e6d6dc";
 
 /** How far the torn tendons have pulled up (retracted), in meters. */
 export const RETRACT = 0.03;

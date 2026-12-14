@@ -299,8 +299,8 @@ export function fiberColor(muscleHex: string, tendonHex: string, junction: numbe
   const m = new THREE.Color(muscleHex), tn = new THREE.Color(tendonHex), red = tornHex ? new THREE.Color(tornHex) : null;
   return (t: number, s: number, out: THREE.Color) => {
     // The junction is ragged: the tendon starts a little later at the edges.
-    const j = junction + 0.05 * Math.abs(2 * s - 1) + 0.012 * Math.sin(s * 29);
-    const w = Math.min(1, Math.max(0, (t - j) / 0.05));
+    const j = junction + 0.04 * Math.abs(2 * s - 1) + 0.012 * Math.sin(s * 29);
+    const w = Math.min(1, Math.max(0, (t - j) / 0.028));
     out.copy(m).lerp(tn, w);
     const stripe = 1 + (1 - w * 0.6) * (0.07 * Math.sin(s * 150 + 2.5 * Math.sin(t * 9)) + 0.035 * Math.sin(s * 410 + t * 30));
     const edge = 0.82 + 0.18 * lens(s, 0.4);
