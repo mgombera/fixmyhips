@@ -36,7 +36,7 @@ export default function VideosPage() {
           <div className="max-w-3xl">
             <AnatomyVideo />
           </div>
-          <p className="m-0">{ANATOMY_VIDEO.note}</p>
+          <p className="m-0 max-w-3xl">{ANATOMY_VIDEO.note}</p>
         </section>
 
         <section aria-labelledby="dr" className="flex flex-col gap-4">
