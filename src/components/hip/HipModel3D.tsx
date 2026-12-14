@@ -20,7 +20,7 @@ import { ANCHOR as G_ANCHOR, BARE, FOOTPRINTS, MED_MUSCLE, MIN_MUSCLE, SUTURE, b
 // origin at the femoral head center. The scene is scaled up by S.
 
 const S = 40;
-const MODEL_URL = "/models/2026-12-13-hip.glb";
+const MODEL_URL = "/models/2026-12-14-hip.glb";
 
 const BONE = "#e8e0cf";
 const CARTILAGE = "#9fc6e6";
@@ -329,7 +329,8 @@ function Scene({
         (bareFemur && stage === "before" ? (
           <Part {...p} id="femur" color={BONE} geometry={bareFemur} position={nodes.femur.position} quaternion={nodes.femur.quaternion} scale={nodes.femur.scale} finish={F.bone} vertexColors tinted />
         ) : (
-          <Bone {...p} id="femur" node={nodes.femur} />
+          // After surgery the femur carries the osteoplasty (deeper head-neck offset), so the motion clears the repaired labrum.
+          <Bone {...p} id="femur" node={stage === "after" && nodes.femur_after ? nodes.femur_after : nodes.femur} />
         ))}
 
       <Mesh {...p} id="cartilage" color={CARTILAGE} node={nodes.cartilage_acetabulum} finish={F.cartilage} opacity={0.95} />
