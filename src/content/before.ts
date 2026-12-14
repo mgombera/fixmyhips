@@ -40,7 +40,7 @@ export const CHECKLIST: ChecklistItem[] = [
     block: "week-before",
     title: "Plan time off work or school",
     detail:
-      "Most people return to desk work or school 4 to 7 days after surgery, if pain allows. Heavy lifting usually takes 3 to 6 months.",
+      "Most people return to desk work or school 4 to 7 days after surgery, if pain allows. Heavy lifting usually takes 6 months.",
     source: ["discharge", "preop-letter", "decisions"],
   },
   {
