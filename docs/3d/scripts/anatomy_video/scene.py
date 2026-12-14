@@ -195,6 +195,63 @@ for i, p in enumerate(world_pts(lab)):
     wmax = max(wmax, w)
 print("PINCH max weight", round(wmax, 3))
 
+# Osteoplasty: recontour the head-neck junction under the cam so that the neck clears the
+# labrum and rim through the whole motion (Dr. Gombera, 12/14/2026). Applied from shot 7 on.
+from mathutils.bvhtree import BVHTree
+def bvh_of(objs):
+    vs, fs = [], []
+    for o in objs:
+        base = len(vs); mw = o.matrix_world
+        vs += [mw @ v.co for v in o.data.vertices]
+        fs += [[base + i for i in pl.vertices] for pl in o.data.polygons]
+    return BVHTree.FromPolygons(vs, fs)
+RIM_BVH = bvh_of([O["labrum_repaired"], O["pelvis"]])
+fem = O["femur"]
+FEM_REST = [v.co.copy() for v in fem.data.vertices]
+FEM_W = world_pts(fem)
+FEM_N = [(fem.matrix_world.to_3x3() @ v.normal).normalized() for v in fem.data.vertices]
+kc = kdtree.KDTree(len(O["cam"].data.vertices))
+for i, q in enumerate(world_pts(O["cam"])): kc.insert(q, i)
+kc.balance()
+CAMD = [kc.find(q)[2] for q in FEM_W]
+R_IN, R_OUT = float(opt("--resect-in", "0.006")), float(opt("--resect-out", "0.018"))
+ZONE = [i for i, d in enumerate(CAMD) if d < R_OUT]
+# Bone only: the weight falls to zero at the edge of the articular cartilage, which is left alone.
+kcf = kdtree.KDTree(len(O["cartilage_femoral"].data.vertices))
+for i, q in enumerate(world_pts(O["cartilage_femoral"])): kcf.insert(q, i)
+kcf.balance()
+ZW = {i: (1 - smooth(R_IN, R_OUT, CAMD[i])) * smooth(0.0008, 0.006, kcf.find(FEM_W[i])[2]) for i in ZONE}
+POSES = [femur_quat(*pose_at(k / 40)) for k in range(41)]
+def clearance(depth, zone_only=True):
+    best = (9, None, None)
+    for pi, q in enumerate(POSES):
+        for i in (ZONE if zone_only else range(0, len(FEM_W), 3)):
+            if zone_only and (CAMD[i] > 0.012 or kcf.find(FEM_W[i])[2] < 0.003): continue
+            w = ZW.get(i, 0.0)
+            pt = q @ (FEM_W[i] - FEM_N[i] * depth * w)
+            d = RIM_BVH.find_nearest(pt)[3]
+            if d < best[0]: best = (d, pi, i)
+    return best
+c0 = clearance(0.0)
+print("CLEAR before: %.2f mm at pose %s (cam dist %.1f mm)" % (c0[0] * 1000, c0[1], CAMD[c0[2]] * 1000))
+ca = clearance(0.0, zone_only=False)
+print("CLEAR whole femur before: %.2f mm at pose %s (cam dist %.1f mm)" % (ca[0] * 1000, ca[1], CAMD[ca[2]] * 1000))
+GAP = float(opt("--gap", "0.002"))
+RESECT = 0.0
+while RESECT < 0.008 and clearance(RESECT)[0] < GAP:
+    RESECT += 0.0005
+c1 = clearance(RESECT)
+print("RESECT depth %.1f mm -> clearance %.2f mm at pose %s" % (RESECT * 1000, c1[0] * 1000, c1[1]))
+inv_f = fem.matrix_world.inverted()
+FEM_OFF = {i: (inv_f.to_3x3() @ (-FEM_N[i] * RESECT * ZW[i])) for i in ZONE}
+print("RESECT verts femur", len(FEM_OFF))
+_res = [None]
+def set_resect(k):
+    if _res[0] == k: return
+    _res[0] = k
+    for i, off in FEM_OFF.items(): fem.data.vertices[i].co = FEM_REST[i] + off * k
+    fem.data.update()
+
 # Torn segment peeled away from the rim in its middle (as on the site).
 tear = O["labrum_tear"]
 P = world_pts(tear)
@@ -346,6 +403,7 @@ def state(shot, t):
         look(ACET_C + RIM_N * lerp(0.16, 0.135, k), ACET_C.lerp(TEAR_C, 0.35))
         if shot == 8:
             tear_alpha = 1 - smooth(1.5, 2.6, t)
+    set_resect(round(smooth(1.5, 4.0, t), 3) if shot == 7 else (1.0 if shot >= 8 else 0.0))
     flex, ir, add = pose_at(p)
     pivot.rotation_quaternion = femur_quat(flex, ir, add)
     show(O["femur"], femur); show(O["cartilage_femoral"], femur)
@@ -367,12 +425,14 @@ def state(shot, t):
     CTL["bone_femur"]["alpha"].default_value = femur_alpha
     CTL["cart_fem"]["alpha"].default_value = 0.95 * femur_alpha
 
+if "--measure" in argv: SHOTS = []
 for shot in SHOTS:
     n = DUR[shot] * FPS
     frames = [n // 2] if STILLS else range(-HANDLE, n + HANDLE, STEP)
     if STILLS and shot in (5,): frames = [int(7.5 * FPS)]
     if STILLS and shot in (8,): frames = [int(5.5 * FPS)]
-    if STILLS and shot in (7,): frames = [int(2.6 * FPS)]
+    if STILLS and shot in (7,): frames = [int(5.0 * FPS)]
+    if STILLS and shot in (9,): frames = [int(5.5 * FPS)]
     if STILLS and shot in (3, 4): frames = [int(4.5 * FPS)]
     for f in frames:
         path = os.path.join(OUT, f"shot{shot:02d}" + ("" if not STILLS else "_still"), f"{f + HANDLE:04d}.png")

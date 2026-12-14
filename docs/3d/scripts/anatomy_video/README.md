@@ -12,3 +12,4 @@ Differences from the site viewer, by design:
 - The labrum is shown whole until shot 6, where the tear appears.
 - The femoral head cartilage is seated on the bone and tapers to flush at its edge, with no overhang and no shadow (Dr. Gombera, 12/13/2026).
 - The socket cartilage stays with the pelvis during the motion.
+- From the osteoplasty shot on, the head-neck junction is recontoured (bare bone only, about 6 mm at its deepest) so the neck clears the labrum by about 2 mm through the whole motion (Dr. Gombera, 12/14/2026).
