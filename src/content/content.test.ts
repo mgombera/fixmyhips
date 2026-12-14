@@ -90,7 +90,9 @@ describe("all content", () => {
   });
 
   it("uses MM/DD/YYYY for dates", () => {
-    expect(everything).not.toMatch(/\b\d{4}-\d{2}-\d{2}\b/);
+    // Image file names (/images/2026-12-13-...) are dated by convention; they are never shown as text.
+    const shown = everything.replace(/\/images\/[^"\s]+/g, "");
+    expect(shown).not.toMatch(/\b\d{4}-\d{2}-\d{2}\b/);
   });
 
   it("has a valid review date or none yet", () => {

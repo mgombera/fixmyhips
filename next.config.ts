@@ -6,8 +6,6 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
       { protocol: "https", hostname: "www.gomberamd.com", pathname: "/wp-content/uploads/**" },
-      // Preview only: Higgsfield drafts. Remove once files are copied into public/.
-      { protocol: "https", hostname: "d8j0ntlcm91z4.cloudfront.net", pathname: "/user_3A8zpXJp1QabNMiE8qCFXAY7OGP/**" },
     ],
   },
   async redirects() {
