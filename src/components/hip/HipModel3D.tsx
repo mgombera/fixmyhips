@@ -6,7 +6,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import L from "./landmarks.json";
-import { FLEX_MAX, IR_MAX, poseAt } from "./parts";
+import { ADD_MAX, FLEX_MAX, IR_MAX, poseAt } from "./parts";
 import type { PartId, ViewId, Stage } from "./parts";
 import { ANCHOR as G_ANCHOR, BARE, FOOTPRINTS, MED_MUSCLE, MIN_MUSCLE, SUTURE, buildSoftTissue, smooth } from "./glute/gluteTissue";
 
@@ -20,7 +20,7 @@ import { ANCHOR as G_ANCHOR, BARE, FOOTPRINTS, MED_MUSCLE, MIN_MUSCLE, SUTURE, b
 // origin at the femoral head center. The scene is scaled up by S.
 
 const S = 40;
-const MODEL_URL = "/models/2026-11-30-hip.glb";
+const MODEL_URL = "/models/2026-12-13-hip.glb";
 
 const BONE = "#e8e0cf";
 const CARTILAGE = "#9fc6e6";
@@ -50,10 +50,13 @@ const RIM_N = v(L.acetabular_rim.plane_normal).normalize();
 const ACET_C = v(L.acetabulum.center);
 
 /** Femur orientation for a pose. Frame: +X medial, +Y superior, +Z anterior (right hip). */
-function femurQuat(flex: number, ir: number, out = new THREE.Quaternion()) {
-  const qIr = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(ir));
+function femurQuat(flex: number, ir: number, add = 0, out = new THREE.Quaternion()) {
+  const Y = new THREE.Vector3(0, 1, 0);
+  // Internal rotation about the femur's own long axis, then flexion, then adduction (knee toward the midline) about the vertical axis.
+  const qIr = new THREE.Quaternion().setFromAxisAngle(Y, THREE.MathUtils.degToRad(ir));
   const qFlex = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -THREE.MathUtils.degToRad(flex));
-  return out.copy(qFlex).multiply(qIr);
+  const qAdd = new THREE.Quaternion().setFromAxisAngle(Y, THREE.MathUtils.degToRad(add));
+  return out.copy(qAdd).multiply(qFlex).multiply(qIr);
 }
 /** How strongly the pinch shows (0 to 1) along the motion: it starts as the cam reaches the rim. */
 const pinchAt = (p: number) => smooth(0.86, 0.98, p);
@@ -62,7 +65,7 @@ const pinchAt = (p: number) => smooth(0.86, 0.98, p);
 function contactWeights(labrum: THREE.Mesh, cam: THREE.Mesh) {
   labrum.updateMatrix();
   cam.updateMatrix();
-  const q = femurQuat(FLEX_MAX, IR_MAX);
+  const q = femurQuat(FLEX_MAX, IR_MAX, ADD_MAX);
   const CP = cam.geometry.attributes.position;
   const pts: THREE.Vector3[] = [];
   for (let i = 0; i < CP.count; i += 12) pts.push(new THREE.Vector3().fromBufferAttribute(CP, i).applyMatrix4(cam.matrix).applyQuaternion(q));
@@ -310,8 +313,8 @@ function Scene({
   const at = (n: THREE.Mesh) => ({ position: n.position, quaternion: n.quaternion, scale: n.scale });
 
   // Motion: the femur and everything on it turn about the femoral head center.
-  const { flex, ir } = poseAt(motion);
-  const femurQ = useMemo(() => femurQuat(flex, ir), [flex, ir]);
+  const { flex, ir, add } = poseAt(motion);
+  const femurQ = useMemo(() => femurQuat(flex, ir, add), [flex, ir, add]);
   const moving = motion > 0.001;
   const wIntact = useMemo(() => contactWeights(nodes.labrum_intact, nodes.cam), [nodes]);
   const labIntact = useMemo(() => pinchGeometry(nodes.labrum_intact.geometry, wIntact), [nodes, wIntact]);
@@ -377,9 +380,9 @@ const TARGET: [number, number, number] = [-0.4, 0.6, 0];
 const VIEWS: Record<ViewId, { pos: [number, number, number]; target: [number, number, number] }> = {
   front: { pos: [-0.8, 1.2, 18.5], target: TARGET },
   side: { pos: [-18.5, 1.2, 2.5], target: TARGET },
-  // Close on the superior rim, where the cam meets the labrum at the end of the motion.
+  // Close on the anterosuperior rim, where the cam meets the labrum at the end of the motion.
   motion: (() => {
-    const contact = new THREE.Vector3(-0.0174, 0.0243, 0.0017).multiplyScalar(S);
+    const contact = new THREE.Vector3(-0.017, 0.0248, 0.0081).multiplyScalar(S);
     const dir = new THREE.Vector3(-0.8, 0.5, -0.3).normalize();
     return { pos: contact.clone().addScaledVector(dir, 7.5).toArray() as [number, number, number], target: contact.toArray() as [number, number, number] };
   })(),
