@@ -26,11 +26,11 @@ RB=neck_radius(TG,PG)
 RB=np.where(np.isnan(RB),np.nanmedian(RB),RB)
 from scipy.ndimage import gaussian_filter
 RB=gaussian_filter(RB,1.2)
-CEN=32.0
+CEN=45.0  # about 1:30 on the head-neck junction
 arc=np.radians(PG-CEN)*RB                       # arc length around the neck (m)
 g=np.exp(-0.5*((arc/0.0085)**2+((TG-0.63*HR)/(0.16*HR))**2))
 ga=1.0
-amp=0.0038*g
+amp=0.0042*g
 SINK=0.0007
 dO=amp-SINK
 dirs=np.cos(np.radians(PG))[...,None]*sup+np.sin(np.radians(PG))[...,None]*ant
@@ -76,7 +76,7 @@ pin=sweep(Sp,pincer_prof); pin.export('part_pincer.ply'); print('pincer',len(pin
 # ---------------- anchors and sutures (repaired labrum) ----------------
 SEC=np.load('labrum_sections.npy'); SS=np.load('labrum_S.npy')
 OUT_LAB=OUT['labrum_repaired'] if 'labrum_repaired' in OUT else trimesh.load('part_labrum_repaired.ply')
-ANCH=[40.5,43.5,46.5]
+ANCH=[36.5,39.5,42.5]
 parts=[]; sut=[]
 def tube_path(pts,r,n=10):
     pts=np.asarray(pts); T=unit(np.gradient(pts,axis=0))

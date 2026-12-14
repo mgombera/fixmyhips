@@ -174,7 +174,7 @@ export function HipExplorer() {
         <div className="flex flex-col gap-4">
           <div
             role="img"
-            aria-label={`Model of a right hip, ${stage} surgery${motion > 0 ? `, flexion ${Math.round(pose.flex)} degrees and internal rotation ${Math.round(pose.ir)} degrees` : ""}. Use the list of parts to explore.`}
+            aria-label={`Model of a right hip, ${stage} surgery${motion > 0 ? `, flexion ${Math.round(pose.flex)} degrees, adduction ${Math.round(pose.add)} degrees and internal rotation ${Math.round(pose.ir)} degrees` : ""}. Use the list of parts to explore.`}
             className="relative h-[420px] overflow-hidden rounded-xl border border-border bg-[#0c1124] sm:h-[540px]"
           >
             {!hydrated || mode === null ? null : mode === "3d" ? (
@@ -246,7 +246,7 @@ export function HipExplorer() {
                     setHideFemur(false);
                     setMotion(Number(e.target.value) / 100);
                   }}
-                  aria-valuetext={`Flexion ${Math.round(pose.flex)} degrees, internal rotation ${Math.round(pose.ir)} degrees`}
+                  aria-valuetext={`Flexion ${Math.round(pose.flex)} degrees, adduction ${Math.round(pose.add)} degrees, internal rotation ${Math.round(pose.ir)} degrees`}
                   className="h-11 w-full accent-[var(--accent)]"
                 />
               </label>

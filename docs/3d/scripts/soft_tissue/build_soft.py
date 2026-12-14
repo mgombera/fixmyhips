@@ -55,7 +55,7 @@ def labrum(s0,s1,steps,mode='intact'):
     tear=np.zeros(len(S))
     if mode=='torn':
         # detached segment around idx 40..48(0): lifted off the rim with a cleft at the base
-        c=44.0; tear=sm((4.6-np.abs(S-c))/1.6)
+        c=39.3; tear=sm((4.6-np.abs(S-c))/1.6)  # centred about 1:00, spanning about 12:00 to 2:15
     rng=np.random.default_rng(3)
     noise=np.convolve(rng.normal(0,1,len(S)+20),np.ones(9)/9,'same')[10:-10]
     for k in range(len(S)):
