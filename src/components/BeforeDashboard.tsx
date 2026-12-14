@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { CHECKLIST, PREADMIT_WINDOW } from "@/content";
+import { CHECKLIST, ILLUSTRATIONS, PREADMIT_WINDOW } from "@/content";
+import { IllustrationFigure } from "./IllustrationFigure";
 import type { ChecklistItem } from "@/content";
 import { toggleChecklist, useHydrated, useProfile } from "@/lib/profile";
 import { addDays } from "date-fns";
@@ -104,6 +105,7 @@ function Item({
         <p id={`${id}-d`} className="m-0 text-muted">
           {item.detail}
         </p>
+        {ILLUSTRATIONS[item.id] && <IllustrationFigure ill={ILLUSTRATIONS[item.id]} className="max-w-md" />}
         {item.link && (
           <a href={item.link.href} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">
             {item.link.label}

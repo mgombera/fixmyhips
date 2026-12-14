@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { SURGERY_DAY } from "@/content";
+import { SURGERY_DAY, UPSCALED_PHOTOS } from "@/content";
 import { Bullets, Container, PageHeader } from "@/components/ui";
 import { routeInfo } from "@/lib/routes";
 import { PRACTICE } from "@/lib/site";
@@ -32,7 +32,7 @@ export default function SurgeryDayPage() {
       <section aria-labelledby="where" className="mt-12">
         <div className="relative isolate overflow-hidden">
           <Image
-            src="/images/hospital.jpg"
+            src={UPSCALED_PHOTOS.hospital}
             alt="Texas Orthopedic Hospital at dusk, main entrance"
             fill
             sizes="100vw"

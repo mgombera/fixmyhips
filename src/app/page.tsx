@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { UPSCALED_PHOTOS } from "@/content";
 import Link from "next/link";
 import { Suspense } from "react";
 import { HomeSetup } from "@/components/HomeSetup";
@@ -43,7 +44,7 @@ export default function Home() {
     <>
       <section className="relative isolate overflow-hidden">
         <Image
-          src="/images/operating-room.jpg"
+          src={UPSCALED_PHOTOS.operatingRoom}
           alt=""
           fill
           priority
