@@ -1,11 +1,9 @@
 "use client";
 
-import { procedureLabel } from "@/lib/procedures";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { ANATOMY } from "@/content";
-import { useHydrated, useProfile } from "@/lib/profile";
-import type { ProtocolId } from "@/content";
+import { useHydrated } from "@/lib/profile";
 import { BONE_TEXT, EXPLAINED, STAGE_NOTE } from "./parts";
 import type { PartId, Stage, ViewId } from "./parts";
 import { Hip2D } from "./Hip2D";
@@ -23,12 +21,6 @@ function webglAvailable(): boolean {
     return false;
   }
 }
-
-const PROC_LABEL: Record<ProtocolId, string> = {
-  standard: procedureLabel("standard"),
-  revision: procedureLabel("revision"),
-  glute: procedureLabel("glute"),
-};
 
 function Toggle<T extends string>({
   label,
@@ -62,11 +54,9 @@ function Toggle<T extends string>({
 
 export function HipExplorer() {
   const hydrated = useHydrated();
-  const profile = useProfile();
   const [selected, setSelected] = useState<PartId | null>("labrum");
   const [stage, setStage] = useState<Stage>("before");
   const [view, setView] = useState<ViewId>("front");
-  const [procedure, setProcedure] = useState<ProtocolId | null>(null);
   const [mode, setMode] = useState<"3d" | "2d" | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [hideFemur, setHideFemur] = useState(false);
@@ -76,16 +66,13 @@ export function HipExplorer() {
     setReducedMotion(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }, []);
 
-  const proc: ProtocolId =
-    procedure ?? (profile?.procedure && profile.procedure !== "different" ? profile.procedure : "standard");
-  const parts = EXPLAINED.filter((id) => id !== "gluteus-medius" || proc === "glute");
+  // The model shows the standard procedure only (the revision and glute repair views were removed 12/13/2026).
+  const parts = EXPLAINED.filter((id) => id !== "gluteus-medius");
   const info =
     selected === "femur" || selected === "pelvis"
       ? { title: BONE_TEXT[selected].title, points: [BONE_TEXT[selected].text] }
       : ANATOMY.find((a) => a.id === selected);
-  let note = selected ? STAGE_NOTE[stage][selected] : null;
-  if (selected === "labrum" && stage === "after" && proc === "revision")
-    note = "Shown reconstructed with a graft (green). In some revisions the labrum is repaired instead.";
+  const note = selected ? STAGE_NOTE[stage][selected] : null;
 
   return (
     <div className="flex flex-col gap-5">
@@ -127,23 +114,6 @@ export function HipExplorer() {
             Hide the femur to see into the socket
           </label>
         )}
-      <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor="proc" className="font-semibold">
-          Procedure shown:
-        </label>
-        <select
-          id="proc"
-          value={proc}
-          onChange={(e) => setProcedure(e.target.value as ProtocolId)}
-          className="min-h-11 rounded-md border border-border bg-surface px-2 text-text"
-        >
-          {(Object.keys(PROC_LABEL) as ProtocolId[]).map((p) => (
-            <option key={p} value={p}>
-              {PROC_LABEL[p]}
-            </option>
-          ))}
-        </select>
-      </div>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[1fr_22rem]">
@@ -158,8 +128,8 @@ export function HipExplorer() {
               onSelect={setSelected}
               stage={stage}
               view={view}
-              showGlute={proc === "glute"}
-              graft={proc === "revision"}
+              showGlute={false}
+              graft={false}
               hideFemur={hideFemur}
               autoRotate={!reducedMotion && selected === null}
             />
