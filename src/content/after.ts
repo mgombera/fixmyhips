@@ -88,7 +88,7 @@ export const HOME_CARE: InfoSection[] = [
     title: "Returning to work or school",
     points: [
       "Most people return to desk work or school 4 to 7 days after surgery, if pain allows. Your hip will be sore: avoid lifting, pushing, pulling or carrying.",
-      "Full recovery and return to heavy lifting generally take 3 to 6 months.",
+      "Full recovery and return to heavy lifting generally take 6 months.",
       "There are no fixed rules for return to work; these are guidelines for you and your employer.",
     ],
     source: ["discharge", "preop-letter", "decisions"],

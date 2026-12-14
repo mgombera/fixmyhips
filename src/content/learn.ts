@@ -163,7 +163,7 @@ export const FAQ: FaqItem[] = [
     id: "work",
     group: "after",
     q: "When can I go back to work or school?",
-    a: "Typically 4 to 7 days after surgery for desk work or school, if pain allows. Heavy lifting usually takes 3 to 6 months.",
+    a: "Typically 4 to 7 days after surgery for desk work or school, if pain allows. Heavy lifting usually takes 6 months.",
     source: ["discharge", "preop-letter", "decisions"],
   },
   {
