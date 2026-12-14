@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { ANATOMY_VIDEO, approvedVideos, UPSCALED_PHOTOS } from "@/content";
+import { ANATOMY_VIDEO, VIDEO_NOTICE, approvedVideos, UPSCALED_PHOTOS } from "@/content";
 import { AnatomyVideo } from "@/components/AnatomyVideo";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { Container, SectionTitle } from "@/components/ui";
@@ -46,6 +46,10 @@ export default function VideosPage() {
             ))}
           </div>
         </section>
+
+        <p role="note" className="m-0 border-t border-border pt-6 text-sm text-muted">
+          {VIDEO_NOTICE}
+        </p>
       </Container>
     </>
   );

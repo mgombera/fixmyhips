@@ -1,4 +1,4 @@
-import { ANATOMY_VIDEO, VIDEO_CAPTION } from "@/content";
+import { ANATOMY_VIDEO } from "@/content";
 
 // Self-hosted video: a native player, nothing loaded from another site.
 // The captions are burned into the picture; the track carries the same text
@@ -20,7 +20,6 @@ export function AnatomyVideo() {
         <source src={v.src} type="video/mp4" />
         <track kind="captions" src={v.captions} srcLang="en" label="English" />
       </video>
-      <p className="m-0 mt-1.5 text-xs text-muted">{VIDEO_CAPTION}</p>
     </div>
   );
 }
